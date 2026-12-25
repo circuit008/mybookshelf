@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { Box, Typography, Chip, CircularProgress, Alert, Button } from "@mui/material";
 
-export default function BookDetailsPage() {
+export default function BookDetailsPage({ library, addBook, updateStatus, removeBook }) {
   const navigate = useNavigate();
 
   // The id from the address, e.g. /book/OL123W -> id = "OL123W"
@@ -37,6 +37,8 @@ export default function BookDetailsPage() {
   if (work.description) {
     description = typeof work.description === "string" ? work.description : work.description.value;
   }
+  // Is this book already in the library?
+const saved = library.find((b) => b.id === id);
 
   // Use the cover from the search if we have it, otherwise the one from the details, otherwise a placeholder
   const coverId = book?.cover_i || work.covers?.[0];
@@ -51,6 +53,28 @@ export default function BookDetailsPage() {
       <Box sx={{ textAlign: "center", my: 2 }}>
         <img src={cover} alt="Book cover" style={{ maxWidth: "60%" }} />
       </Box>
+       {!saved ? (
+  <Button variant="contained" fullWidth sx={{ my: 2 }}
+    onClick={() => addBook({
+      id,
+      title: book?.title || work.title,
+      author: book?.author_name?.[0] || "Unknown author",
+      cover_i: coverId,
+    })}>
+    Add to Library
+  </Button>
+) : (
+  <Box sx={{ my: 2 }}>
+    <ToggleButtonGroup exclusive fullWidth size="small" value={saved.status}
+      onChange={(e, value) => value && updateStatus(id, value)}>
+      <ToggleButton value="want">Want to Read</ToggleButton>
+      <ToggleButton value="reading">Reading</ToggleButton>
+      <ToggleButton value="finished">Finished</ToggleButton>
+    </ToggleButtonGroup>
+    <Button color="error" onClick={() => removeBook(id)}>Remove from library</Button>
+  </Box>
+)}
+      
 
       <Typography variant="h5" fontWeight="bold">{book?.title || work.title}</Typography>
       <Typography color="text.secondary">

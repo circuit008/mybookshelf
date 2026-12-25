@@ -10,6 +10,29 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const tab = location.pathname.startsWith("/library") ? "/library" : "/";
+  
+  
+ 
+
+// The whole library lives here, loaded from localStorage when the app opens
+const [library, setLibrary] = useState(
+  () => JSON.parse(localStorage.getItem("library")) || []
+);
+
+// Every time the library changes, save it in the browser
+useEffect(() => {
+  localStorage.setItem("library", JSON.stringify(library));
+}, [library]);
+
+function addBook(book) {
+  setLibrary([...library, { ...book, status: "want" }]);
+}
+function updateStatus(id, status) {
+  setLibrary(library.map((b) => (b.id === id ? { ...b, status } : b)));
+}
+function removeBook(id) {
+  setLibrary(library.filter((b) => b.id !== id));
+}
 
   return (
     <>
@@ -22,8 +45,8 @@ export default function App() {
       <Container sx={{ py: 2, pb: 10 }}>
         <Routes>
           <Route path="/" element={<DiscoverPage />} />
-          <Route path="/book/:id" element={<BookDetailsPage />} />
-          <Route path="/library" element={<LibraryPage />} />
+          <Route path="/book/:id" element={<BookDetailsPage library={library} addBook={addBook} updateStatus={updateStatus} removeBook={removeBook} />} />
+          <Route path="/library" element={<LibraryPage library={library} />} />
         </Routes>
       </Container>
 
