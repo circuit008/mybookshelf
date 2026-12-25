@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
-import { Box, Typography, Chip, CircularProgress, Alert, Button } from "@mui/material";
+import { Box, Typography, Chip, CircularProgress, Alert, Button, ToggleButton, ToggleButtonGroup } from "@mui/material";
 
 export default function BookDetailsPage({ library, addBook, updateStatus, removeBook }) {
   const navigate = useNavigate();
@@ -9,14 +9,14 @@ export default function BookDetailsPage({ library, addBook, updateStatus, remove
   // This is how the page knows which book to show
   const { id } = useParams();
 
-  // The basic info that BookCard sent us (can be missing if the page was refreshed)
+  // Basic info sent by BookCard (missing if the page was refreshed)
   const book = useLocation().state?.book;
 
-  const [work, setWork] = useState(null);      // the extra details from the API
+  const [work, setWork] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Runs when the page opens: ask Open Library for this book's details
+  // Ask Open Library for this book's details when the page opens
   useEffect(() => {
     fetch(`https://openlibrary.org/works/${id}.json`)
       .then((res) => {
@@ -31,20 +31,20 @@ export default function BookDetailsPage({ library, addBook, updateStatus, remove
   if (loading) return <CircularProgress sx={{ display: "block", mx: "auto" }} />;
   if (error) return <Alert severity="error">{error}</Alert>;
 
-  // The description can be a plain text OR an object like { value: "text" }
-  // We check which one it is. If it is missing, we show a backup message
+  // The description can be plain text OR an object like { value: "text" }
   let description = "No description available.";
   if (work.description) {
     description = typeof work.description === "string" ? work.description : work.description.value;
   }
-  // Is this book already in the library?
-const saved = library.find((b) => b.id === id);
 
-  // Use the cover from the search if we have it, otherwise the one from the details, otherwise a placeholder
+  // Cover from the search if we have it, otherwise from the details, otherwise a placeholder
   const coverId = book?.cover_i || work.covers?.[0];
   const cover = coverId
     ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
-    : "https://via.placeholder.com/200x300?text=No+cover";
+    : "https://placehold.co/200x300?text=No+cover";
+
+  // Is this book already in the library? (undefined if not)
+  const saved = library.find((b) => b.id === id);
 
   return (
     <Box>
@@ -53,28 +53,6 @@ const saved = library.find((b) => b.id === id);
       <Box sx={{ textAlign: "center", my: 2 }}>
         <img src={cover} alt="Book cover" style={{ maxWidth: "60%" }} />
       </Box>
-       {!saved ? (
-  <Button variant="contained" fullWidth sx={{ my: 2 }}
-    onClick={() => addBook({
-      id,
-      title: book?.title || work.title,
-      author: book?.author_name?.[0] || "Unknown author",
-      cover_i: coverId,
-    })}>
-    Add to Library
-  </Button>
-) : (
-  <Box sx={{ my: 2 }}>
-    <ToggleButtonGroup exclusive fullWidth size="small" value={saved.status}
-      onChange={(e, value) => value && updateStatus(id, value)}>
-      <ToggleButton value="want">Want to Read</ToggleButton>
-      <ToggleButton value="reading">Reading</ToggleButton>
-      <ToggleButton value="finished">Finished</ToggleButton>
-    </ToggleButtonGroup>
-    <Button color="error" onClick={() => removeBook(id)}>Remove from library</Button>
-  </Box>
-)}
-      
 
       <Typography variant="h5" fontWeight="bold">{book?.title || work.title}</Typography>
       <Typography color="text.secondary">
@@ -82,7 +60,41 @@ const saved = library.find((b) => b.id === id);
         {book?.first_publish_year && ` · ${book.first_publish_year}`}
       </Typography>
 
-      {/* Show up to 6 subjects as small chips */}
+      {/* Not saved yet: show the Add button. Saved: show the status buttons */}
+      {!saved ? (
+        <Button
+          variant="contained"
+          fullWidth
+          sx={{ my: 2 }}
+          onClick={() =>
+            addBook({
+              id,
+              title: book?.title || work.title,
+              author: book?.author_name?.[0] || "Unknown author",
+              cover_i: coverId,
+            })
+          }
+        >
+          Add to Library
+        </Button>
+      ) : (
+        <Box sx={{ my: 2 }}>
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            size="small"
+            value={saved.status}
+            onChange={(e, value) => value && updateStatus(id, value)}
+          >
+            <ToggleButton value="want">Want to Read</ToggleButton>
+            <ToggleButton value="reading">Reading</ToggleButton>
+            <ToggleButton value="finished">Finished</ToggleButton>
+          </ToggleButtonGroup>
+          <Button color="error" onClick={() => removeBook(id)}>Remove from library</Button>
+        </Box>
+      )}
+
+      {/* Up to 6 subjects as small chips */}
       <Box sx={{ my: 2, display: "flex", flexWrap: "wrap", gap: 1 }}>
         {work.subjects?.slice(0, 6).map((s) => <Chip key={s} label={s} size="small" />)}
       </Box>

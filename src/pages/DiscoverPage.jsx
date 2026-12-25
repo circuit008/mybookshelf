@@ -24,15 +24,15 @@ export default function DiscoverPage() {
     if (query.trim().length < 2) return setInputError("Type at least 2 characters");
 
     setInputError("");
+    setLoading(true);
+    setError("");
+    setBooks([]);
     setSearchTerm(query.trim()); // this change starts the API call below
   }
 
   // Runs every time searchTerm changes
   useEffect(() => {
     if (!searchTerm) return; // nothing to search yet
-
-    setLoading(true); // show the spinner
-    setError("");
 
     fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(searchTerm)}&limit=20&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median`)
       .then((res) => res.json())               // turn the answer into usable data
